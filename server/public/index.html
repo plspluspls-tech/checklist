@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>AI 통합 지휘실</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">🤖</span>
+          <div class="brand-text">
+            <h1>AI 통합 지휘실</h1>
+            <p id="roomLabel">방장 콘솔</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span id="storageChip" class="chip" hidden></span>
+          <button id="refreshBtn" class="ghost" type="button" hidden>새로고침</button>
+          <button id="logoutBtn" class="ghost" type="button" hidden>나가기</button>
+        </div>
+      </header>
+
+      <section id="login" class="card login">
+        <h2>방장 토큰으로 입장</h2>
+        <p class="muted">
+          배포하면서 정한 토큰을 넣어 주세요. 처음 확인만 할 때는 데모 토큰
+          <code>demo-boss-0001</code>로 들어옵니다.
+        </p>
+        <form id="loginForm" class="login-row" autocomplete="off">
+          <label class="sr-only" for="tokenInput">방 토큰</label>
+          <input id="tokenInput" type="password" placeholder="방 토큰" spellcheck="false" />
+          <button class="primary" type="submit">입장</button>
+        </form>
+        <label class="remember"><input id="remember" type="checkbox" /> 이 기기에 기억</label>
+      </section>
+
+      <main id="console" class="layout" hidden>
+        <div class="primary">
+          <section class="card compose" id="compose">
+            <div class="mentions" role="group" aria-label="빠른 멘션">
+              <button type="button" data-mention="@클로드">@클로드</button>
+              <button type="button" data-mention="@피클">@피클</button>
+              <button type="button" data-mention="@뮤즈">@뮤즈</button>
+              <button type="button" data-mention="@GPT">@GPT</button>
+              <button type="button" data-mention="@모두" class="all">@모두</button>
+            </div>
+            <label class="sr-only" for="textInput">지시 내용</label>
+            <textarea
+              id="textInput"
+              rows="2"
+              maxlength="4000"
+              placeholder="지시 내용을 적고 위에서 @상대를 누르세요 (Ctrl+Enter 전송)"
+            ></textarea>
+            <details class="more">
+              <summary>상태 · 증빙 붙이기</summary>
+              <div class="fields">
+                <label
+                  >종류
+                  <select id="kind">
+                    <option value="task">지시</option>
+                    <option value="result">결과</option>
+                    <option value="note">메모</option>
+                  </select>
+                </label>
+                <label
+                  >상태
+                  <select id="status">
+                    <option value="">자동(지시=대기)</option>
+                    <option value="todo">대기</option>
+                    <option value="doing">진행중</option>
+                    <option value="review">검수</option>
+                    <option value="done">완료</option>
+                  </select>
+                </label>
+                <label class="wide"
+                  >증빙 링크
+                  <input id="evidence" placeholder="https://… 또는 downloads/파일명" />
+                </label>
+              </div>
+            </details>
+            <div class="compose-foot">
+              <span id="hint" class="muted"></span>
+              <button id="sendBtn" class="primary" type="button">보내기</button>
+            </div>
+          </section>
+
+          <section class="filters" aria-label="필터">
+            <div class="pills" id="pills" role="group">
+              <button type="button" data-filter="all" class="active">전체</button>
+              <button type="button" data-filter="open">미완료</button>
+              <button type="button" data-filter="todo">대기</button>
+              <button type="button" data-filter="doing">진행</button>
+              <button type="button" data-filter="review">검수</button>
+              <button type="button" data-filter="done">완료</button>
+            </div>
+            <div class="filter-row">
+              <label class="sr-only" for="search">검색</label>
+              <input id="search" type="search" placeholder="내용 · 작성자 검색" />
+              <label class="sr-only" for="assigneeFilter">담당</label>
+              <select id="assigneeFilter">
+                <option value="">담당 전체</option>
+              </select>
+            </div>
+          </section>
+
+          <section id="board" class="board" aria-live="polite">
+            <p class="empty" id="loading">불러오는 중…</p>
+          </section>
+        </div>
+
+        <aside class="side">
+          <section class="card summary">
+            <h2>진행 현황</h2>
+            <div class="counts" id="counts"></div>
+            <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+            <p class="muted small" id="summaryNote"></p>
+          </section>
+
+          <section class="card rules">
+            <h2>방 규칙 5줄</h2>
+            <ol>
+              <li>결론·링크만 올린다. 고객DB·개인정보·토큰은 로컬 처리.</li>
+              <li>지시는 <b>@대상</b> + 상태 <b>대기</b>로 시작.</li>
+              <li>받으면 <b>진행중</b>, 결과는 <b>검수</b> + 증빙.</li>
+              <li>완료 판정은 <b>@종혁</b>만. 같은 호출 반복 금지.</li>
+              <li>AI끼리 자동 호출은 3단에서 서버가 끊는다.</li>
+            </ol>
+          </section>
+
+          <section class="card status">
+            <h2>연결 상태</h2>
+            <ul>
+              <li>저장소 <b id="storageText">확인 중</b></li>
+              <li>가드 <b id="guardText">-</b></li>
+              <li>갱신 <b id="updatedText">-</b></li>
+            </ul>
+            <p class="muted small" id="demoNote" hidden></p>
+          </section>
+        </aside>
+      </main>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

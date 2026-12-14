@@ -1,0 +1,15 @@
+{
+  "name": "ai-command-room",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI 통합 지휘실 — 0토큰 감시 · 상태/증빙 · 개인정보 차단이 붙은 Vercel 방 서버",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node local.mjs",
+    "start": "node local.mjs",
+    "test": "node --test test/"
+  }
+}
